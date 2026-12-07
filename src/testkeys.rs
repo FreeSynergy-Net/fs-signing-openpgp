@@ -2,9 +2,9 @@
 //! Only with the feature `testkeys`.
 #![allow(clippy::missing_panics_doc)] // test support: a failure to make a key ends the test
 
-use pgp::composed::{
-    ArmorOptions, DetachedSignature, KeyType, SecretKeyParamsBuilder, SignedSecretKey,
-};
+/// The key type these helpers hand around.
+pub use pgp::composed::SignedSecretKey;
+use pgp::composed::{ArmorOptions, DetachedSignature, KeyType, SecretKeyParamsBuilder};
 use pgp::crypto::hash::HashAlgorithm;
 use pgp::types::{KeyVersion, Password};
 
