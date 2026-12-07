@@ -1,15 +1,15 @@
 //! Pattern: Strategy – the `Verifier` object `openpgp-detached`: hash first, then the signature, both over the same bytes.
 
-use std::fmt::Write;
 use std::fs;
 use std::io::Read;
 use std::path::Path;
 
 use fs_kernel_registry::Keyed;
-use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
-use sha2::{Digest as _, Sha256};
+use fs_kernel_signing::{SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
 
-use crate::{SignatureOutcome, TrustedKeys};
+use crate::TrustedKeys;
+use crate::measure::digest_of;
+use crate::reason::Why;
 
 /// The largest release file checked when nothing else is set (the download limit of today's installer).
 pub const MAX_ARTIFACT_BYTES: u64 = 512 * 1024 * 1024;
@@ -70,30 +70,15 @@ impl Keyed for OpenPgpDetached {
 impl Verifier for OpenPgpDetached {
     fn verify(&self, request: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
         let bytes = self.load(request.artifact)?;
-        let digest = sha256(&bytes)?;
+        let digest = digest_of(&bytes).map_err(|e| VerifyError::Failed(e.0))?;
         if &digest != request.digest {
             return Err(VerifyError::DigestMismatch);
         }
         let fingerprint = self
             .keys
             .signer_of(&bytes, request.signature)
-            .map_err(|outcome| match outcome {
-                SignatureOutcome::Missing => VerifyError::Missing,
-                SignatureOutcome::Invalid => VerifyError::Invalid,
-                SignatureOutcome::UnknownKey => VerifyError::UnknownKey(String::new()),
-                SignatureOutcome::Valid { fingerprint } => VerifyError::UnknownKey(fingerprint),
-            })?;
+            .map_err(Why::from)?;
         Verified::by(self, digest, fingerprint)
             .ok_or_else(|| VerifyError::Failed("no proof for this kind".to_owned()))
     }
-}
-
-fn sha256(bytes: &[u8]) -> Result<Digest, VerifyError> {
-    let hex = Sha256::digest(bytes)
-        .iter()
-        .fold(String::new(), |mut hex, byte| {
-            let _ = write!(hex, "{byte:02x}");
-            hex
-        });
-    Digest::parse(&hex).map_err(|e| VerifyError::Failed(e.0))
 }

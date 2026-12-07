@@ -1,11 +1,10 @@
 //! The verifier `openpgp-detached`: only a file with the named hash and a trusted signature becomes `Verified`.
 
-mod keys;
-
 use std::path::Path;
 
 use fs_kernel_registry::{Keyed, Registry};
 use fs_kernel_signing::{Digest, Verifier, VerifyError, VerifyRequest};
+use fs_signing_openpgp::testkeys as keys;
 use fs_signing_openpgp::{KeyError, MAX_SIGNATURE_BYTES, OpenPgpDetached, TrustedKeys};
 
 // `payload` and `payload!`, hashes made with sha256sum.
@@ -60,7 +59,10 @@ fn wrong_key_tampered_bytes_and_bad_signatures_are_refused() {
     let refused = |digest, signature| check(&verifier, &path, digest, signature).unwrap_err();
 
     let wrong = keys::sign(&other, b"payload");
-    assert_eq!(refused(PAYLOAD, Some(&wrong[..])), VerifyError::Invalid);
+    assert!(matches!(
+        refused(PAYLOAD, Some(&wrong[..])),
+        VerifyError::UnknownKey(_)
+    ));
     assert_eq!(refused(PAYLOAD, None), VerifyError::Missing);
     let oversize = vec![b'a'; MAX_SIGNATURE_BYTES + 1];
     for bad in [

@@ -1,23 +1,33 @@
 [package]
 name = "fs-signing-openpgp"
-description = "FreeSynergy: the OpenPGP objects of the contract `signing` (verifier `openpgp-detached`), a thin wrapper of fs-lib-signature"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-authors.workspace = true
-repository.workspace = true
-rust-version.workspace = true
+description = "FreeSynergy: the OpenPGP objects of the contracts `signing` and `catalogs` (`openpgp-detached`, `openpgp-catalog`), a thin wrapper of fs-lib-signature"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+authors = ["FreeSynergy <support@freesynergy.net>"]
+repository = "https://github.com/FreeSynergy-Net/fs-signing-openpgp"
+rust-version = "1.89"
 publish = false
+
+[features]
+# Generated throwaway keys for the tests of this crate and of its users. Never in a program build.
+testkeys = ["dep:pgp", "dep:rand"]
 
 # No OpenPGP code here: everything cryptographic is fs-lib-signature.
 [dependencies]
-fs-kernel-registry.workspace = true
-fs-kernel-signing.workspace = true
-fs-lib-signature.workspace = true
-sha2.workspace = true
+# The contract crates, pinned to main of fs-kernel-interfaces (all at the same rev: one copy of each in the graph).
+fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c28cb5f851067b08ec3b44ac31a985182e3fddd3" }
+fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c28cb5f851067b08ec3b44ac31a985182e3fddd3" }
+fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c28cb5f851067b08ec3b44ac31a985182e3fddd3" }
+# The tag v0.2.0 (the registry index does not list it yet).
+fs-lib-signature = { git = "https://github.com/FreeSynergy-Net/fs-lib-signature", rev = "ed48eb3a877cbc95f5c4ec2e33b3f1af5f84a988" }
+sha2 = "0.10"
+pgp = { version = "0.21", default-features = false, optional = true }
+rand = { version = "0.8", optional = true }
 
 [dev-dependencies]
+fs-signing-openpgp = { path = ".", features = ["testkeys"] }
 tempfile = "3"
-# Test keys are generated in the tests; no real private key is used.
+# Expired and revoked test keys are made by hand in the tests; no real private key is used.
 pgp = { version = "0.21", default-features = false }
 rand = "0.8"

@@ -1,20 +1,14 @@
-//! The trust objects `openpgp-catalog` and `tuf`, alone and inside the read flow, with generated test keys.
-
-#[path = "../../fs-signing-openpgp/tests/keys/mod.rs"]
-mod keys;
+//! The trust object `openpgp-catalog` with generated test keys.
 
 use std::collections::BTreeMap;
 
 use fs_kernel_catalogs::{
-    CatalogError, Claims, Entry, Exchange, Fetched, FileName, ProofFault, Proofs, Reading, Seen,
-    Source, SourceTrust, TrustRefusal, Vouched,
+    Claims, Fetched, FileName, ProofFault, Proofs, Seen, Source, SourceId, SourceTrust,
+    TrustRefusal, Vouched,
 };
-use fs_kernel_registry::{Keyed, Registry};
 use fs_kernel_signing::Digest;
-use fs_module_catalog::{
-    CatalogReader, Delivered, Delivery, FileSerials, OPENPGP_CATALOG, OpenPgpCatalog, ReadRefusal,
-    TrustedKeys, Tuf, reference_source, standard_trust,
-};
+use fs_signing_openpgp::testkeys as keys;
+use fs_signing_openpgp::{OPENPGP_CATALOG, OpenPgpCatalog, TrustedKeys};
 use pgp::composed::SignedSecretKey;
 
 // `5|100|a`: serial 5, valid before second 100; hash made with sha256sum.
@@ -23,6 +17,15 @@ const FIVE_HASH: &str = "c836c921e5a20b0bd66658b31a07e04bee2164a7c50ee3954a4a9a2
 
 fn trusted(key: &SignedSecretKey) -> TrustedKeys {
     TrustedKeys::only(&[&keys::public(key)]).unwrap()
+}
+
+fn reference_source() -> Source {
+    Source {
+        id: SourceId("test".to_owned()),
+        url: "https://example.org/catalog".to_owned(),
+        enabled: true,
+        reference: false,
+    }
 }
 
 fn claims() -> Claims {
@@ -95,19 +98,19 @@ fn wrong_key_tampered_truncated_and_missing_signatures_are_refused() {
     let refused =
         |file: &[u8], proof: Option<&[u8]>| ask(&trust, file, proof, None, 50).unwrap_err();
     assert_eq!(refused(FIVE, None), TrustRefusal::Unsigned);
-    assert_eq!(
+    assert!(matches!(
         refused(FIVE, Some(&keys::sign(&other, FIVE))),
-        TrustRefusal::Invalid
-    );
+        TrustRefusal::UnknownKey(_)
+    ));
     assert_eq!(refused(b"5|100|b", Some(&good)), TrustRefusal::Invalid);
     for bad in [&good[..0], &good[..good.len() / 3], &good[..good.len() / 2]] {
         assert_eq!(refused(FIVE, Some(bad)), TrustRefusal::Invalid);
     }
     let builtin = OpenPgpCatalog::new(TrustedKeys::builtin());
-    assert_eq!(
-        ask(&builtin, FIVE, Some(&good), None, 50).unwrap_err(),
-        TrustRefusal::Invalid
-    );
+    assert!(matches!(
+        ask(&builtin, FIVE, Some(&good), None, 50),
+        Err(TrustRefusal::UnknownKey(_))
+    ));
     let empty = OpenPgpCatalog::new(TrustedKeys::only(&[]).unwrap());
     assert_eq!(
         ask(&empty, FIVE, Some(&good), None, 50).unwrap_err(),
@@ -147,97 +150,4 @@ fn a_good_signature_does_not_save_an_expired_old_or_forked_file() {
         ask(&trust, FIVE, Some(&proof), Some(&seen(5, &another)), 50).unwrap_err(),
         TrustRefusal::Forked { serial: 5 }
     );
-}
-
-#[test]
-fn tuf_never_vouches_without_a_root_and_not_yet_with_one() {
-    for root in [None, Some(Vec::new())] {
-        assert_eq!(
-            ask(&Tuf::new(root), FIVE, Some(b"x"), None, 50).unwrap_err(),
-            TrustRefusal::NoRoot
-        );
-    }
-    let rooted = Tuf::new(Some(b"{}".to_vec()));
-    for proof in [None, Some(&b"x"[..])] {
-        let r = ask(&rooted, FIVE, proof, None, 50);
-        assert!(matches!(r, Err(TrustRefusal::Failed(_))), "{r:?}");
-    }
-}
-
-struct Fake;
-impl Keyed for Fake {
-    fn key(&self) -> &'static str {
-        "fake"
-    }
-}
-impl Exchange for Fake {
-    fn kind(&self) -> &'static str {
-        "software"
-    }
-    fn writes(&self) -> bool {
-        false
-    }
-    fn claims(&self, _: &[u8]) -> Result<Claims, CatalogError> {
-        Ok(claims())
-    }
-    fn read(&self, _: &[u8], _: &Vouched) -> Result<Reading, CatalogError> {
-        Ok(Reading::new())
-    }
-    fn write(&self, _: &[&dyn Entry]) -> Result<Vec<u8>, CatalogError> {
-        Err(CatalogError::NotWritable("fake".into()))
-    }
-}
-
-struct Fixed(Vec<u8>);
-impl Delivery for Fixed {
-    fn deliver(
-        &self,
-        _: &Source,
-        _: &str,
-        _: usize,
-        take: &mut dyn FnMut(Delivered<'_>),
-    ) -> Result<(), String> {
-        take(Delivered {
-            name: &catalog(),
-            file: FIVE.to_vec(),
-            proofs: &beside(Some(&self.0)),
-        });
-        Ok(())
-    }
-}
-
-fn read(
-    key: &SignedSecretKey,
-    root: Option<Vec<u8>>,
-    dir: &std::path::Path,
-) -> Result<Vec<String>, ReadRefusal> {
-    let trust = standard_trust(trusted(key), root).unwrap();
-    let mut formats: Registry<dyn Exchange> = Registry::new();
-    formats.register(Box::new(Fake)).unwrap();
-    CatalogReader::new(
-        trust.objects,
-        formats,
-        Box::new(Fixed(keys::sign(key, FIVE))),
-        Box::new(FileSerials::new(&dir.join("serials.toml"))),
-    )
-    .demanding(&trust.demand)
-    .read(&reference_source(), "fake", 50)
-    .map(|a| a.vouched.iter().map(|v| v.by_key().to_owned()).collect())
-}
-
-#[test]
-fn the_reader_reads_with_openpgp_and_refuses_everything_once_a_tuf_root_is_set() {
-    let key = keys::key("catalog");
-    let dir = tempfile::tempdir().unwrap();
-    assert_eq!(read(&key, None, dir.path()).unwrap(), [OPENPGP_CATALOG]);
-    for root in [Vec::new(), b"{}".to_vec()] {
-        let dir = tempfile::tempdir().unwrap();
-        assert!(matches!(
-            read(&key, Some(root), dir.path()),
-            Err(ReadRefusal::Trust(
-                TrustRefusal::NoRoot | TrustRefusal::Failed(_)
-            ))
-        ));
-        assert!(!dir.path().join("serials.toml").exists());
-    }
 }

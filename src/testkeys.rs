@@ -1,4 +1,6 @@
-//! Test keys made here and thrown away; no real private key is used or stored.
+//! Pattern: Factory – test keys made here and thrown away; no real private key is used or stored.
+//! Only with the feature `testkeys`.
+#![allow(clippy::missing_panics_doc)] // test support: a failure to make a key ends the test
 
 use pgp::composed::{
     ArmorOptions, DetachedSignature, KeyType, SecretKeyParamsBuilder, SignedSecretKey,
@@ -6,6 +8,8 @@ use pgp::composed::{
 use pgp::crypto::hash::HashAlgorithm;
 use pgp::types::{KeyVersion, Password};
 
+/// A fresh V6 Ed25519 key that may certify and sign.
+#[must_use]
 pub fn key(name: &str) -> SignedSecretKey {
     SecretKeyParamsBuilder::default()
         .version(KeyVersion::V6)
@@ -19,12 +23,16 @@ pub fn key(name: &str) -> SignedSecretKey {
         .unwrap()
 }
 
+/// Its armored public key.
+#[must_use]
 pub fn public(key: &SignedSecretKey) -> String {
     key.to_public_key()
         .to_armored_string(ArmorOptions::default())
         .unwrap()
 }
 
+/// An armored detached signature over `data`.
+#[must_use]
 pub fn sign(key: &SignedSecretKey, data: &[u8]) -> Vec<u8> {
     DetachedSignature::sign_binary_data(
         rand::thread_rng(),

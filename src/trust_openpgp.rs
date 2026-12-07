@@ -2,11 +2,11 @@
 
 use fs_kernel_catalogs::{Fetched, FileName, SourceTrust, TrustRefusal, Vouched};
 use fs_kernel_registry::Keyed;
-use fs_signing_openpgp::{MAX_SIGNATURE_BYTES, SignatureOutcome, TrustedKeys};
 
-use crate::fresh::freshness;
-use crate::measure::measure;
-use crate::memory::Remembered;
+use crate::fresh::{Floor, freshness};
+use crate::measure::digest_of;
+use crate::reason::Why;
+use crate::{MAX_SIGNATURE_BYTES, TrustedKeys};
 
 /// The key of [`OpenPgpCatalog`]; its proof is the file `<name of the catalog>.asc`.
 pub const OPENPGP_CATALOG: &str = "openpgp-catalog";
@@ -45,18 +45,13 @@ impl SourceTrust for OpenPgpCatalog {
         // The fingerprint is not carried by `Vouched`; that a trusted key signed is what counts.
         self.keys
             .signer_of(fetched.file, signature.as_deref())
-            .map_err(|outcome| match outcome {
-                SignatureOutcome::Missing => TrustRefusal::Unsigned,
-                SignatureOutcome::Invalid => TrustRefusal::Invalid,
-                SignatureOutcome::UnknownKey => TrustRefusal::UnknownKey(String::new()),
-                SignatureOutcome::Valid { fingerprint } => TrustRefusal::UnknownKey(fingerprint),
-            })?;
-        let digest = measure(fetched.file)?;
-        let seen = fetched.seen.map(|s| Remembered {
+            .map_err(Why::from)?;
+        let digest = digest_of(fetched.file).map_err(|e| TrustRefusal::Failed(e.0))?;
+        let floor = fetched.seen.map(|s| Floor {
             serial: s.serial,
-            digest: Some(s.digest.clone()),
+            digest: Some(&s.digest),
         });
-        freshness(fetched.claims, &digest, seen.as_ref(), fetched.now)?;
+        freshness(fetched.claims, &digest, floor, fetched.now)?;
         Ok(Vouched::by(self, fetched.claims.serial, digest))
     }
 }
