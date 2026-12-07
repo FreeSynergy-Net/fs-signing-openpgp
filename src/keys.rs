@@ -1,8 +1,8 @@
 //! Pattern: Facade – the lib's verifier and its "only these fingerprints" rule as ONE question: "did a trusted key sign this?".
 
-use fs_lib_signature::{
-    KeyError, PgpVerifier, SignatureOutcome, SignaturePolicy, SignatureVerifier,
-};
+use std::time::SystemTime;
+
+use fs_lib_signature::{KeyError, PgpVerifier, SignatureOutcome, SignaturePolicy};
 
 /// A detached signature larger than this is not looked at.
 pub const MAX_SIGNATURE_BYTES: usize = 64 * 1024;
@@ -59,19 +59,34 @@ impl TrustedKeys {
         self.verifier.fingerprints().is_empty()
     }
 
-    /// The fingerprint of the trusted key that signed `data`.
+    /// The fingerprint of the trusted key that signed `data`, judged by the system clock. For a caller that has no
+    /// time of its own (the `Verifier` contract hands none in); whoever has one asks [`Self::signer_at`].
     ///
     /// # Errors
-    /// What the check found instead. `Valid` as an error means: a good signature of a key the rule does not trust.
+    /// As [`Self::signer_at`].
     pub fn signer_of(
         &self,
         data: &[u8],
         signature: Option<&[u8]>,
     ) -> Result<String, SignatureOutcome> {
+        self.signer_at(data, signature, SystemTime::now())
+    }
+
+    /// The fingerprint of the trusted key that signed `data`, judged as of `now` (a signature from the future or
+    /// one that expired by then does not count).
+    ///
+    /// # Errors
+    /// What the check found instead. `Valid` as an error means: a good signature of a key the rule does not trust.
+    pub fn signer_at(
+        &self,
+        data: &[u8],
+        signature: Option<&[u8]>,
+        now: SystemTime,
+    ) -> Result<String, SignatureOutcome> {
         if signature.is_some_and(|s| s.len() > MAX_SIGNATURE_BYTES) {
             return Err(SignatureOutcome::Invalid);
         }
-        let outcome = self.verifier.verify(data, signature);
+        let outcome = self.verifier.verify_at(data, signature, now);
         match &outcome {
             SignatureOutcome::Valid { fingerprint } if self.policy.is_satisfied_by(&outcome) => {
                 Ok(fingerprint.clone())

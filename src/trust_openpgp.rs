@@ -1,10 +1,11 @@
 //! Pattern: Strategy – the `SourceTrust` object `openpgp-catalog`: a detached `OpenPGP` signature over the catalog file.
 
-use fs_kernel_catalogs::{Fetched, FileName, SourceTrust, TrustRefusal, Vouched};
-use fs_kernel_registry::Keyed;
+use std::time::{Duration, UNIX_EPOCH};
 
-use crate::fresh::{Floor, freshness};
-use crate::measure::digest_of;
+use fs_kernel_catalogs::{Fetched, FileName, Floor, SourceTrust, TrustRefusal, Vouched, freshness};
+use fs_kernel_registry::Keyed;
+use fs_kernel_signing::Digest;
+
 use crate::reason::Why;
 use crate::{MAX_SIGNATURE_BYTES, TrustedKeys};
 
@@ -42,15 +43,18 @@ impl SourceTrust for OpenPgpCatalog {
             .proofs
             .proof(&name, MAX_SIGNATURE_BYTES)
             .map_err(|fault| TrustRefusal::Failed(format!("{name}: {fault:?}")))?;
+        // One clock: the signature and the claims are judged at the caller's `now`, never at one of this object's own.
+        let now = UNIX_EPOCH
+            .checked_add(Duration::from_secs(fetched.now))
+            .ok_or_else(|| {
+                TrustRefusal::Failed("the time of the check is out of range".to_owned())
+            })?;
         // The fingerprint is not carried by `Vouched`; that a trusted key signed is what counts.
         self.keys
-            .signer_of(fetched.file, signature.as_deref())
+            .signer_at(fetched.file, signature.as_deref(), now)
             .map_err(Why::from)?;
-        let digest = digest_of(fetched.file).map_err(|e| TrustRefusal::Failed(e.0))?;
-        let floor = fetched.seen.map(|s| Floor {
-            serial: s.serial,
-            digest: Some(&s.digest),
-        });
+        let digest = Digest::of(fetched.file);
+        let floor = fetched.seen.map(Floor::from);
         freshness(fetched.claims, &digest, floor, fetched.now)?;
         Ok(Vouched::by(self, fetched.claims.serial, digest))
     }

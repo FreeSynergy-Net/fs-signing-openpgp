@@ -4,7 +4,7 @@ The OpenPGP objects of FreeSynergy, a thin wrapper of `fs-lib-signature` (detach
 
 - `TrustedKeys`: the built-in release key, plus or instead of chosen public keys.
 - `openpgp-detached` (`OpenPgpDetached`, trait `Verifier`): hash first, then the signature over the same bytes.
-- `openpgp-catalog` (`OpenPgpCatalog`, trait `SourceTrust`): the signature `<catalog>.asc`, then serial, fork and expiry.
+- `openpgp-catalog` (`OpenPgpCatalog`, trait `SourceTrust`): the signature `<catalog>.asc`, then serial, fork and expiry (`freshness` of the contract), both at the time the caller hands in. `openpgp-detached` gets no time from its contract and judges by the system clock.
 
 There is no verifier for unsigned files. The feature `testkeys` makes throwaway keys for tests only.
 

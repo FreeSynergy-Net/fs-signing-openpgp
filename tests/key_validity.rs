@@ -5,8 +5,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use fs_kernel_catalogs::{
     Claims, Fetched, FileName, ProofFault, Proofs, Source, SourceId, SourceTrust, TrustRefusal,
 };
-use fs_kernel_signing::{Verifier, VerifyError, VerifyRequest};
-use fs_signing_openpgp::{OpenPgpCatalog, OpenPgpDetached, TrustedKeys, digest_of, testkeys};
+use fs_kernel_signing::{Digest, Verifier, VerifyError, VerifyRequest};
+use fs_signing_openpgp::{OpenPgpCatalog, OpenPgpDetached, TrustedKeys, testkeys};
 use pgp::composed::{
     ArmorOptions, DetachedSignature, KeyType, SecretKeyParamsBuilder, SignedSecretKey,
     SubkeyParamsBuilder,
@@ -105,7 +105,7 @@ fn ask(key: &SignedSecretKey) -> (Option<VerifyError>, Option<TrustRefusal>) {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("release");
     std::fs::write(&file, DATA).unwrap();
-    let digest = digest_of(DATA).unwrap();
+    let digest = Digest::of(DATA);
     let request = VerifyRequest::new(&file, &digest).with_signature(&signature);
     let detached = OpenPgpDetached::new(keys()).verify(&request).err();
 

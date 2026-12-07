@@ -5,10 +5,9 @@ use std::io::Read;
 use std::path::Path;
 
 use fs_kernel_registry::Keyed;
-use fs_kernel_signing::{SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
+use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
 
 use crate::TrustedKeys;
-use crate::measure::digest_of;
 use crate::reason::Why;
 
 /// The largest release file checked when nothing else is set (the download limit of today's installer).
@@ -70,7 +69,7 @@ impl Keyed for OpenPgpDetached {
 impl Verifier for OpenPgpDetached {
     fn verify(&self, request: &VerifyRequest<'_>) -> Result<Verified, VerifyError> {
         let bytes = self.load(request.artifact)?;
-        let digest = digest_of(&bytes).map_err(|e| VerifyError::Failed(e.0))?;
+        let digest = Digest::of(&bytes);
         if &digest != request.digest {
             return Err(VerifyError::DigestMismatch);
         }
