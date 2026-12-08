@@ -6,6 +6,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- Contract: fs-kernel-interfaces c4c42e60 (v0.6.1). Pin only, no code change.
 - Contract: fs-kernel-interfaces 14ae29a3 (0.6.0). Pin only, no code change.
 - Contracts pinned to fs-kernel-interfaces 1c94220f. The SHA-256 is `Digest::of` and the serial, fork and expiry rule is `freshness`/`Floor` of the contracts: `digest_of`, `freshness` and `Floor` are no longer exported here, `sha2` is no dependency any more.
 - `openpgp-catalog` judges the signature at `Fetched::now`, the same clock as the expiry (new: `TrustedKeys::signer_at`). A signature more than a day ahead of that time, or expired by then, is refused.
@@ -13,6 +14,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### Deutsch
 
+- Vertrag: fs-kernel-interfaces c4c42e60 (v0.6.1). Nur der Pin, kein Code geaendert.
 - Vertrag: fs-kernel-interfaces 14ae29a3 (0.6.0). Nur der Pin, kein Code geaendert.
 - Verträge fest auf fs-kernel-interfaces 1c94220f. Der SHA-256 ist `Digest::of` und die Regel für Seriennummer, Gabelung und Ablauf ist `freshness`/`Floor` der Verträge: `digest_of`, `freshness` und `Floor` werden hier nicht mehr exportiert, `sha2` ist keine Abhängigkeit mehr.
 - `openpgp-catalog` beurteilt die Signatur zum Zeitpunkt `Fetched::now`, dieselbe Uhr wie für den Ablauf (neu: `TrustedKeys::signer_at`). Eine Signatur, die diesem Zeitpunkt mehr als einen Tag voraus ist oder bis dahin abgelaufen ist, wird abgelehnt.
