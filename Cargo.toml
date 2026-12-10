@@ -15,10 +15,10 @@ testkeys = ["dep:pgp", "dep:rand"]
 
 # No OpenPGP code here: everything cryptographic is fs-lib-signature.
 [dependencies]
-# The contract crates, pinned to main of fs-kernel-interfaces (all at the same rev: one copy of each in the graph).
-fs-kernel-catalogs = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b" }
-fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b" }
-fs-kernel-signing = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "c4c42e609aed96142cb6339a238d893b0fa8d57b", features = ["measure"] }
+# The contract crates, from the registry (all at the same version: one copy of each in the graph).
+fs-kernel-catalogs = { version = "0.6.10", registry = "freesynergy" }
+fs-kernel-registry = { version = "0.6.10", registry = "freesynergy" }
+fs-kernel-signing = { version = "0.6.10", registry = "freesynergy", features = ["measure"] }
 # The tag v0.2.0 (the registry index does not list it yet).
 fs-lib-signature = { git = "https://github.com/FreeSynergy-Net/fs-lib-signature", rev = "ed48eb3a877cbc95f5c4ec2e33b3f1af5f84a988" }
 pgp = { version = "0.21", default-features = false, optional = true }
