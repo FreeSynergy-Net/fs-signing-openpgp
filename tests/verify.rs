@@ -125,9 +125,15 @@ fn links_directories_absent_and_oversize_files_are_refused() {
     let key = keys::key("release");
     let signature = keys::sign(&key, b"payload", &["package"]);
     let path = file(dir.path(), b"payload");
-    let link = dir.path().join("link");
-    std::os::unix::fs::symlink(&path, &link).unwrap();
-    for bad in [link.as_path(), dir.path(), &dir.path().join("absent")] {
+    let mut bad_paths = vec![dir.path().to_path_buf(), dir.path().join("absent")];
+    // A symlink needs no privilege on unix only; the Windows runner skips this one case.
+    #[cfg(unix)]
+    {
+        let link = dir.path().join("link");
+        std::os::unix::fs::symlink(&path, &link).unwrap();
+        bad_paths.push(link);
+    }
+    for bad in &bad_paths {
         let r = check(&trusting(&key), bad, PAYLOAD, Some(&signature));
         assert!(matches!(r, Err(VerifyError::Failed(_))), "{r:?}");
     }
