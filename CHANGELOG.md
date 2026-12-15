@@ -2,11 +2,12 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
-## Unreleased
+## 0.2.0
 
 ### English
 
-- 0.2.0 (breaking, pre-V1 working version, only lightly tested, may change): ported to the 0.7.0 contracts (`fs-kernel-signing`, `-catalogs`, `-registry` from the registry). Breaking: `OpenPgpDetached` implements the 0.7.0 `Verifier` (a request carries the expected `Purpose` and the caller's clock; `Verified` and `UnknownKey` carry a `Fingerprint`); `openpgp-catalog` reads the new `Memory` instead of `Seen`, and refuses a catalog file whose signature was not made for the purpose `catalog`; `testkeys::sign` takes the purposes the signature names. No 0.6 compatibility layer.
+- Working version, only lightly tested, may change (pre-V1).
+- Ported to the 0.7.0 contracts (`fs-kernel-signing`, `-catalogs`, `-registry` from the registry). Breaking: `OpenPgpDetached` implements the 0.7.0 `Verifier` (a request carries the expected `Purpose` and the caller's clock; `Verified` and `UnknownKey` carry a `Fingerprint`); `openpgp-catalog` reads the new `Memory` instead of `Seen`, and refuses a catalog file whose signature was not made for the purpose `catalog`; `testkeys::sign` takes the purposes the signature names. No 0.6 compatibility layer.
 - A signature counts only if its hashed notation `purpose@freesynergy.net` names exactly the expected purpose (`WrongPurpose`, `SeveralPurposes`); a signature that ran out is `Expired`. The notation is read in `src/purpose.rs` (card: move into fs-lib-signature).
 - rust-version 1.95 (the 0.7.0 kernel tree needs it).
 - Contract: fs-kernel-interfaces c4c42e60 (v0.6.1). Pin only, no code change.
