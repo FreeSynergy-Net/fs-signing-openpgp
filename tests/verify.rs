@@ -125,6 +125,7 @@ fn links_directories_absent_and_oversize_files_are_refused() {
     let key = keys::key("release");
     let signature = keys::sign(&key, b"payload", &["package"]);
     let path = file(dir.path(), b"payload");
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut bad_paths = vec![dir.path().to_path_buf(), dir.path().join("absent")];
     // A symlink needs no privilege on unix only; the Windows runner skips this one case.
     #[cfg(unix)]
