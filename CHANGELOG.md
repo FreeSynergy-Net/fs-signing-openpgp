@@ -6,6 +6,9 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### English
 
+- 0.2.0 (breaking, pre-V1 working version, only lightly tested, may change): ported to the 0.7.0 contracts (`fs-kernel-signing`, `-catalogs`, `-registry` from the registry). Breaking: `OpenPgpDetached` implements the 0.7.0 `Verifier` (a request carries the expected `Purpose` and the caller's clock; `Verified` and `UnknownKey` carry a `Fingerprint`); `openpgp-catalog` reads the new `Memory` instead of `Seen`, and refuses a catalog file whose signature was not made for the purpose `catalog`; `testkeys::sign` takes the purposes the signature names. No 0.6 compatibility layer.
+- A signature counts only if its hashed notation `purpose@freesynergy.net` names exactly the expected purpose (`WrongPurpose`, `SeveralPurposes`); a signature that ran out is `Expired`. The notation is read in `src/purpose.rs` (card: move into fs-lib-signature).
+- rust-version 1.95 (the 0.7.0 kernel tree needs it).
 - Contract: fs-kernel-interfaces c4c42e60 (v0.6.1). Pin only, no code change.
 - Contract: fs-kernel-interfaces 14ae29a3 (0.6.0). Pin only, no code change.
 - Contracts pinned to fs-kernel-interfaces 1c94220f. The SHA-256 is `Digest::of` and the serial, fork and expiry rule is `freshness`/`Floor` of the contracts: `digest_of`, `freshness` and `Floor` are no longer exported here, `sha2` is no dependency any more.
@@ -14,6 +17,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ### Deutsch
 
+- 0.2.0 (bricht, Arbeitsstand vor V1, nur leicht getestet, kann sich ändern): auf die 0.7.0-Verträge umgestellt. `OpenPgpDetached` setzt den neuen `Verifier` um (Zweck und Uhr der Anfrage, `Fingerprint`); `openpgp-catalog` liest `Memory` statt `Seen` und verlangt den Zweck `catalog`; rust-version 1.95. Keine 0.6-Kompatibilitätsschicht.
 - Vertrag: fs-kernel-interfaces c4c42e60 (v0.6.1). Nur der Pin, kein Code geaendert.
 - Vertrag: fs-kernel-interfaces 14ae29a3 (0.6.0). Nur der Pin, kein Code geaendert.
 - Verträge fest auf fs-kernel-interfaces 1c94220f. Der SHA-256 ist `Digest::of` und die Regel für Seriennummer, Gabelung und Ablauf ist `freshness`/`Floor` der Verträge: `digest_of`, `freshness` und `Floor` werden hier nicht mehr exportiert, `sha2` ist keine Abhängigkeit mehr.

@@ -17,7 +17,11 @@ fn a_key_that_may_not_be_used_is_named_with_the_reason() {
         Refusal::NotASigningKey,
     ] {
         let text = format!("AB: signature refused: {reason:?}");
-        assert_eq!(refused(Some("AB"), reason), Why::Key(text));
+        let key = Why::Key {
+            fingerprint: Some("AB".to_owned()),
+            text,
+        };
+        assert_eq!(refused(Some("AB"), reason), key);
         assert!(matches!(refused(None, reason), Why::Check(_)));
     }
 }
@@ -25,7 +29,6 @@ fn a_key_that_may_not_be_used_is_named_with_the_reason() {
 #[test]
 fn a_broken_rule_of_the_signature_is_a_failed_check_with_the_reason() {
     for reason in [
-        Refusal::SignatureExpired,
         Refusal::WeakAlgorithm,
         Refusal::WrongSignatureType,
         Refusal::BadTime,
@@ -37,8 +40,20 @@ fn a_broken_rule_of_the_signature_is_a_failed_check_with_the_reason() {
 }
 
 #[test]
+fn a_signature_that_ran_out_is_expired_for_the_installer_and_failed_for_the_catalog() {
+    let why = refused(Some("AB"), Refusal::SignatureExpired);
+    assert_eq!(VerifyError::from(why), VerifyError::Expired);
+    let why = refused(Some("AB"), Refusal::SignatureExpired);
+    assert!(matches!(TrustRefusal::from(why), TrustRefusal::Failed(_)));
+}
+
+#[test]
 fn both_contracts_say_the_same() {
-    let key = || Why::Key("k".to_owned());
+    let fp = "ab".repeat(20);
+    let key = || Why::Key {
+        fingerprint: Some(fp.clone()),
+        text: "k".to_owned(),
+    };
     let check = || Why::Check("c".to_owned());
     assert_eq!(VerifyError::from(Why::Missing), VerifyError::Missing);
     assert_eq!(TrustRefusal::from(Why::Missing), TrustRefusal::Unsigned);
@@ -46,8 +61,14 @@ fn both_contracts_say_the_same() {
     assert_eq!(TrustRefusal::from(Why::Invalid), TrustRefusal::Invalid);
     assert_eq!(
         VerifyError::from(key()),
-        VerifyError::UnknownKey("k".into())
+        VerifyError::UnknownKey(Fingerprint::parse(&fp).unwrap())
     );
+    // a key id is no fingerprint: the installer's error is then a failed check with the text
+    let id = Why::Key {
+        fingerprint: Some("ABCD".to_owned()),
+        text: "ABCD".to_owned(),
+    };
+    assert_eq!(VerifyError::from(id), VerifyError::Failed("ABCD".into()));
     assert_eq!(
         TrustRefusal::from(key()),
         TrustRefusal::UnknownKey("k".into())

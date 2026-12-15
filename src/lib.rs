@@ -1,6 +1,6 @@
 //! Pattern: Adapter – `fs-lib-signature` behind the contracts `signing` and `catalogs`: the keys that are trusted
 //! ([`TrustedKeys`]), the verifier object for detached signatures ([`OpenPgpDetached`]) and the trust object for a
-//! signed catalog file ([`OpenPgpCatalog`]). There is no `OpenPGP` code in this crate: every cryptographic and key
+//! signed catalog file ([`OpenPgpCatalog`]). There is next to no `OpenPGP` code in this crate (only the reader of the purpose notation, `purpose.rs`): every cryptographic and key
 //! validity decision (expiry, revocation, key flags, algorithms) is the library's.
 //!
 //! Deliberately not here: the SHA-256 (`Digest::of`, contract `signing`), the serial, fork and expiry rule (`freshness`,
@@ -10,6 +10,7 @@
 
 mod detached;
 mod keys;
+mod purpose;
 mod reason;
 #[cfg(feature = "testkeys")]
 pub mod testkeys;

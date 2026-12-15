@@ -2,15 +2,19 @@
 
 use std::time::{Duration, UNIX_EPOCH};
 
-use fs_kernel_catalogs::{Fetched, FileName, Floor, SourceTrust, TrustRefusal, Vouched, freshness};
+use fs_kernel_catalogs::{Fetched, FileName, SourceTrust, TrustRefusal, Vouched, freshness};
 use fs_kernel_registry::Keyed;
-use fs_kernel_signing::Digest;
+use fs_kernel_signing::{CheckedName, Digest, Purpose};
 
+use crate::purpose::Named;
 use crate::reason::Why;
 use crate::{MAX_SIGNATURE_BYTES, TrustedKeys};
 
 /// The key of [`OpenPgpCatalog`]; its proof is the file `<name of the catalog>.asc`.
 pub const OPENPGP_CATALOG: &str = "openpgp-catalog";
+
+/// What a catalog signature must be made for (a standard purpose of the contract `signing`).
+const CATALOG_PURPOSE: &str = "catalog";
 
 /// Vouches for a catalog file that a trusted key signed and that is neither old, forked nor expired.
 #[derive(Debug)]
@@ -53,9 +57,16 @@ impl SourceTrust for OpenPgpCatalog {
         self.keys
             .signer_at(fetched.file, signature.as_deref(), now)
             .map_err(Why::from)?;
+        // A signature made for a package is no catalog signature.
+        let purpose =
+            Purpose::parse(CATALOG_PURPOSE).map_err(|e| TrustRefusal::Failed(format!("{e:?}")))?;
+        if let Some(signature) = signature.as_deref() {
+            Named::of(signature)
+                .and_then(|named| named.must_be(&purpose))
+                .map_err(|e| TrustRefusal::Failed(format!("{e:?}")))?;
+        }
         let digest = Digest::of(fetched.file);
-        let floor = fetched.seen.map(Floor::from);
-        freshness(fetched.claims, &digest, floor, fetched.now)?;
+        freshness(fetched.claims, &digest, fetched.memory, fetched.now)?;
         Ok(Vouched::by(self, fetched.claims.serial, digest))
     }
 }

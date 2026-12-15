@@ -3,11 +3,15 @@
 use std::fs;
 use std::io::Read;
 use std::path::Path;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use fs_kernel_registry::Keyed;
-use fs_kernel_signing::{Digest, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest};
+use fs_kernel_signing::{
+    Digest, Fingerprint, SignatureKind, Verified, Verifier, VerifyError, VerifyRequest,
+};
 
 use crate::TrustedKeys;
+use crate::purpose::Named;
 use crate::reason::Why;
 
 /// The largest release file checked when nothing else is set (the download limit of today's installer).
@@ -73,10 +77,21 @@ impl Verifier for OpenPgpDetached {
         if &digest != request.digest {
             return Err(VerifyError::DigestMismatch);
         }
+        // The request's clock judges the signature; the system clock only when the caller has none.
+        let now = request.now.map_or_else(SystemTime::now, |seconds| {
+            UNIX_EPOCH + Duration::from_secs(seconds)
+        });
         let fingerprint = self
             .keys
-            .signer_of(&bytes, request.signature)
+            .signer_at(&bytes, request.signature, now)
             .map_err(Why::from)?;
+        // Hash, then signature (key, time), then what the signature is for.
+        if let Some(signature) = request.signature {
+            Named::of(signature)?.must_be(request.purpose)?;
+        }
+        let fingerprint = Fingerprint::parse(&fingerprint).map_err(|e| {
+            VerifyError::Failed(format!("the key has no usable fingerprint: {}", e.0))
+        })?;
         Verified::by(self, digest, fingerprint)
             .ok_or_else(|| VerifyError::Failed("no proof for this kind".to_owned()))
     }

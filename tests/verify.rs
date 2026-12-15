@@ -3,7 +3,9 @@
 use std::path::Path;
 
 use fs_kernel_registry::{Keyed, Registry};
-use fs_kernel_signing::{Digest, Verifier, VerifyError, VerifyRequest};
+use fs_kernel_signing::{
+    CheckedName, Digest, Fingerprint, Purpose, Verifier, VerifyError, VerifyRequest,
+};
 use fs_signing_openpgp::testkeys as keys;
 use fs_signing_openpgp::{KeyError, MAX_SIGNATURE_BYTES, OpenPgpDetached, TrustedKeys};
 
@@ -16,16 +18,17 @@ fn check(
     file: &Path,
     digest: &str,
     signature: Option<&[u8]>,
-) -> Result<String, VerifyError> {
+) -> Result<Fingerprint, VerifyError> {
     let digest = Digest::parse(digest).unwrap();
-    let mut request = VerifyRequest::new(file, &digest);
+    let purpose = Purpose::parse("package").unwrap();
+    let mut request = VerifyRequest::new(file, &digest, &purpose);
     if let Some(signature) = signature {
         request = request.with_signature(signature);
     }
     verifier.verify(&request).map(|v| {
         assert_eq!(v.digest(), &digest);
         assert_eq!(v.kind(), "openpgp-detached");
-        v.fingerprint().to_owned()
+        v.fingerprint().clone()
     })
 }
 
@@ -43,10 +46,10 @@ fn trusting(key: &pgp::composed::SignedSecretKey) -> OpenPgpDetached {
 fn a_trusted_signature_over_the_named_hash_is_verified() {
     let dir = tempfile::tempdir().unwrap();
     let key = keys::key("release");
-    let signature = keys::sign(&key, b"payload");
+    let signature = keys::sign(&key, b"payload", &["package"]);
     let path = file(dir.path(), b"payload");
     let fingerprint = check(&trusting(&key), &path, PAYLOAD, Some(&signature)).unwrap();
-    assert_ne!(fingerprint, "");
+    assert_eq!(fingerprint.as_str().len(), 64);
 }
 
 #[test]
@@ -54,11 +57,11 @@ fn wrong_key_tampered_bytes_and_bad_signatures_are_refused() {
     let dir = tempfile::tempdir().unwrap();
     let (key, other) = (keys::key("release"), keys::key("other"));
     let verifier = trusting(&key);
-    let good = keys::sign(&key, b"payload");
+    let good = keys::sign(&key, b"payload", &["package"]);
     let path = file(dir.path(), b"payload");
     let refused = |digest, signature| check(&verifier, &path, digest, signature).unwrap_err();
 
-    let wrong = keys::sign(&other, b"payload");
+    let wrong = keys::sign(&other, b"payload", &["package"]);
     assert!(matches!(
         refused(PAYLOAD, Some(&wrong[..])),
         VerifyError::UnknownKey(_)
@@ -88,7 +91,7 @@ fn wrong_key_tampered_bytes_and_bad_signatures_are_refused() {
     );
     // and even a description that follows the change does not help
     std::fs::write(&path, b"payload").unwrap();
-    let of_other_bytes = keys::sign(&key, b"payload!");
+    let of_other_bytes = keys::sign(&key, b"payload!", &["package"]);
     assert_eq!(
         refused(PAYLOAD, Some(&of_other_bytes[..])),
         VerifyError::Invalid
@@ -99,7 +102,7 @@ fn wrong_key_tampered_bytes_and_bad_signatures_are_refused() {
 fn the_built_in_set_does_not_trust_a_test_key_unless_it_is_added() {
     let dir = tempfile::tempdir().unwrap();
     let key = keys::key("mine");
-    let signature = keys::sign(&key, b"payload");
+    let signature = keys::sign(&key, b"payload", &["package"]);
     let path = file(dir.path(), b"payload");
     let builtin = OpenPgpDetached::new(TrustedKeys::builtin());
     assert!(check(&builtin, &path, PAYLOAD, Some(&signature)).is_err());
@@ -120,7 +123,7 @@ fn the_built_in_set_does_not_trust_a_test_key_unless_it_is_added() {
 fn links_directories_absent_and_oversize_files_are_refused() {
     let dir = tempfile::tempdir().unwrap();
     let key = keys::key("release");
-    let signature = keys::sign(&key, b"payload");
+    let signature = keys::sign(&key, b"payload", &["package"]);
     let path = file(dir.path(), b"payload");
     let link = dir.path().join("link");
     std::os::unix::fs::symlink(&path, &link).unwrap();
@@ -146,4 +149,68 @@ fn there_is_no_verifier_under_the_key_none() {
         registry.get("openpgp-detached").map(Keyed::key),
         Some("openpgp-detached")
     );
+}
+
+#[test]
+fn a_signature_counts_only_for_the_one_purpose_it_names() {
+    let dir = tempfile::tempdir().unwrap();
+    let key = keys::key("release");
+    let path = file(dir.path(), b"payload");
+    let verifier = trusting(&key);
+    let purpose = |name: &str| Purpose::parse(name).unwrap();
+    let signed = |purposes: &[&str]| keys::sign(&key, b"payload", purposes);
+
+    assert!(check(&verifier, &path, PAYLOAD, Some(&signed(&["package"]))).is_ok());
+    assert_eq!(
+        check(&verifier, &path, PAYLOAD, Some(&signed(&["catalog"]))).unwrap_err(),
+        VerifyError::WrongPurpose {
+            expected: purpose("package"),
+            found: Some(purpose("catalog")),
+        }
+    );
+    assert_eq!(
+        check(&verifier, &path, PAYLOAD, Some(&signed(&[]))).unwrap_err(),
+        VerifyError::WrongPurpose {
+            expected: purpose("package"),
+            found: None,
+        }
+    );
+    assert_eq!(
+        check(
+            &verifier,
+            &path,
+            PAYLOAD,
+            Some(&signed(&["catalog", "package"]))
+        )
+        .unwrap_err(),
+        VerifyError::SeveralPurposes {
+            expected: purpose("package"),
+            first: purpose("catalog"),
+        }
+    );
+}
+
+#[test]
+fn the_signature_is_judged_at_the_time_of_the_request() {
+    let dir = tempfile::tempdir().unwrap();
+    let key = keys::key("release");
+    let path = file(dir.path(), b"payload");
+    let signature = keys::sign(&key, b"payload", &["package"]);
+    let (digest, purpose) = (
+        Digest::parse(PAYLOAD).unwrap(),
+        Purpose::parse("package").unwrap(),
+    );
+    // Two days before it was made, a signature made now is from the future.
+    let two_days_ago = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        - 2 * 86_400;
+    let request = VerifyRequest::new(&path, &digest, &purpose)
+        .with_signature(&signature)
+        .at(two_days_ago);
+    assert!(matches!(
+        trusting(&key).verify(&request),
+        Err(VerifyError::Failed(_))
+    ));
 }

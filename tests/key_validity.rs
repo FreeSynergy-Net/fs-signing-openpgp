@@ -3,14 +3,12 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use fs_kernel_catalogs::{
-    Claims, Fetched, FileName, ProofFault, Proofs, Source, SourceId, SourceTrust, TrustRefusal,
+    Claims, Fetched, FileName, Memory, ProofFault, Proofs, Source, SourceId, SourceTrust,
+    TrustRefusal,
 };
-use fs_kernel_signing::{Digest, Verifier, VerifyError, VerifyRequest};
+use fs_kernel_signing::{CheckedName, Digest, Purpose, Verifier, VerifyError, VerifyRequest};
 use fs_signing_openpgp::{OpenPgpCatalog, OpenPgpDetached, TrustedKeys, testkeys};
-use pgp::composed::{
-    ArmorOptions, DetachedSignature, KeyType, SecretKeyParamsBuilder, SignedSecretKey,
-    SubkeyParamsBuilder,
-};
+use pgp::composed::{KeyType, SecretKeyParamsBuilder, SignedSecretKey, SubkeyParamsBuilder};
 use pgp::crypto::hash::HashAlgorithm;
 use pgp::packet::{KeyFlags, SignatureConfig, SignatureType, Subpacket, SubpacketData};
 use pgp::types::{Duration, KeyDetails, KeyVersion, Password, Timestamp};
@@ -76,17 +74,8 @@ fn over_subkey(
         .unwrap()
 }
 
-fn sign_with_subkey(key: &SignedSecretKey) -> Vec<u8> {
-    DetachedSignature::sign_binary_data(
-        rand::thread_rng(),
-        &key.secret_subkeys[0].key,
-        &Password::empty(),
-        HashAlgorithm::Sha512,
-        DATA,
-    )
-    .unwrap()
-    .to_armored_bytes(ArmorOptions::default())
-    .unwrap()
+fn sign_with_subkey(key: &SignedSecretKey, purpose: &str) -> Vec<u8> {
+    testkeys::sign_with(&key.secret_subkeys[0].key, DATA, &[purpose])
 }
 
 #[derive(Debug)]
@@ -100,13 +89,15 @@ impl Proofs for Beside {
 /// What both objects answer for a signature of the subkey of `key`, which is trusted.
 fn ask(key: &SignedSecretKey) -> (Option<VerifyError>, Option<TrustRefusal>) {
     let keys = || TrustedKeys::only(&[&testkeys::public(key)]).unwrap();
-    let signature = sign_with_subkey(key);
+    let package = sign_with_subkey(key, "package");
+    let signature = sign_with_subkey(key, "catalog");
 
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("release");
     std::fs::write(&file, DATA).unwrap();
     let digest = Digest::of(DATA);
-    let request = VerifyRequest::new(&file, &digest).with_signature(&signature);
+    let purpose = Purpose::parse("package").unwrap();
+    let request = VerifyRequest::new(&file, &digest, &purpose).with_signature(&package);
     let detached = OpenPgpDetached::new(keys()).verify(&request).err();
 
     let source = Source {
@@ -119,9 +110,17 @@ fn ask(key: &SignedSecretKey) -> (Option<VerifyError>, Option<TrustRefusal>) {
     let proofs = Beside(signature.clone());
     let claims = Claims {
         serial: 1,
-        expires: None,
+        expires: Some(u64::from(now()) + 3600),
     };
-    let fetched = Fetched::new(&source, &name, DATA, claims, u64::from(now())).with_proofs(&proofs);
+    let fetched = Fetched::new(
+        &source,
+        &name,
+        DATA,
+        claims,
+        u64::from(now()),
+        Memory::FirstContact,
+    )
+    .with_proofs(&proofs);
     let catalog = OpenPgpCatalog::new(keys()).check(&fetched).err();
     (detached, catalog)
 }
@@ -129,7 +128,7 @@ fn ask(key: &SignedSecretKey) -> (Option<VerifyError>, Option<TrustRefusal>) {
 fn assert_refused(key: &SignedSecretKey, reason: &str) {
     let (detached, catalog) = ask(key);
     assert!(
-        matches!(&detached, Some(VerifyError::UnknownKey(t)) if t.ends_with(reason)),
+        matches!(&detached, Some(VerifyError::UnknownKey(_))),
         "{detached:?}"
     );
     assert!(

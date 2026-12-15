@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use fs_kernel_catalogs::{
-    Claims, Fetched, FileName, ProofFault, Proofs, Seen, Source, SourceId, SourceTrust,
+    Claims, Fetched, FileName, Memory, ProofFault, Proofs, Seen, Source, SourceId, SourceTrust,
     TrustRefusal, Vouched,
 };
 use fs_kernel_signing::Digest;
@@ -85,10 +85,8 @@ fn ask(
 ) -> Result<Vouched, TrustRefusal> {
     let source = reference_source();
     let (name, files) = (catalog(), beside(proof));
-    let mut fetched = Fetched::new(&source, &name, file, claims(), now).with_proofs(&files);
-    if let Some(seen) = seen {
-        fetched = fetched.with_seen(seen);
-    }
+    let memory = seen.map_or(Memory::FirstContact, Memory::from);
+    let fetched = Fetched::new(&source, &name, file, claims(), now, memory).with_proofs(&files);
     trust.check(&fetched)
 }
 
@@ -96,7 +94,7 @@ fn ask(
 fn a_signed_and_fresh_file_is_vouched_for_with_its_measured_hash() {
     let key = keys::key("catalog");
     let trust = OpenPgpCatalog::new(trusted(&key));
-    let proof = keys::sign(&key, FIVE);
+    let proof = keys::sign(&key, FIVE, &["catalog"]);
     let vouched = ask(&trust, FIVE, Some(&proof), None, end() - 1).unwrap();
     assert_eq!(vouched.by_key(), OPENPGP_CATALOG);
     assert_eq!(vouched.seen().serial, 5);
@@ -109,12 +107,12 @@ fn a_signed_and_fresh_file_is_vouched_for_with_its_measured_hash() {
 fn wrong_key_tampered_truncated_and_missing_signatures_are_refused() {
     let (key, other) = (keys::key("catalog"), keys::key("other"));
     let trust = OpenPgpCatalog::new(trusted(&key));
-    let good = keys::sign(&key, FIVE);
+    let good = keys::sign(&key, FIVE, &["catalog"]);
     let refused =
         |file: &[u8], proof: Option<&[u8]>| ask(&trust, file, proof, None, end() - 60).unwrap_err();
     assert_eq!(refused(FIVE, None), TrustRefusal::Unsigned);
     assert!(matches!(
-        refused(FIVE, Some(&keys::sign(&other, FIVE))),
+        refused(FIVE, Some(&keys::sign(&other, FIVE, &["catalog"]))),
         TrustRefusal::UnknownKey(_)
     ));
     assert_eq!(refused(b"5|100|b", Some(&good)), TrustRefusal::Invalid);
@@ -145,7 +143,7 @@ fn a_signature_that_cannot_be_had_is_a_fault_and_not_unsigned() {
 fn a_good_signature_does_not_save_an_expired_old_or_forked_file() {
     let key = keys::key("catalog");
     let trust = OpenPgpCatalog::new(trusted(&key));
-    let proof = keys::sign(&key, FIVE);
+    let proof = keys::sign(&key, FIVE, &["catalog"]);
     let seen = |serial, hash: &str| Seen {
         serial,
         digest: Digest::parse(hash).unwrap(),
@@ -185,7 +183,7 @@ fn a_good_signature_does_not_save_an_expired_old_or_forked_file() {
 fn the_signature_is_judged_at_the_callers_time_and_not_at_the_system_clock() {
     let key = keys::key("catalog");
     let trust = OpenPgpCatalog::new(trusted(&key));
-    let proof = keys::sign(&key, FIVE);
+    let proof = keys::sign(&key, FIVE, &["catalog"]);
     // Seen from two days ago, a signature made today is from the future.
     let before = today() - 2 * 86_400;
     let r = ask(&trust, FIVE, Some(&proof), None, before);
@@ -195,4 +193,23 @@ fn the_signature_is_judged_at_the_callers_time_and_not_at_the_system_clock() {
     );
     let r = ask(&trust, FIVE, Some(&proof), None, u64::MAX);
     assert!(matches!(r, Err(TrustRefusal::Failed(_))), "{r:?}");
+}
+
+#[test]
+fn a_signature_made_for_another_purpose_or_for_none_or_for_several_is_no_catalog_signature() {
+    let key = keys::key("catalog");
+    let trust = OpenPgpCatalog::new(trusted(&key));
+    for purposes in [
+        &["package"][..],
+        &[][..],
+        &["catalog", "package"][..],
+        &["catalog", "catalog"][..],
+    ] {
+        let proof = keys::sign(&key, FIVE, purposes);
+        let r = ask(&trust, FIVE, Some(&proof), None, end() - 60);
+        assert!(
+            matches!(r, Err(TrustRefusal::Failed(_))),
+            "{purposes:?}: {r:?}"
+        );
+    }
 }

@@ -2,11 +2,15 @@
 //! Only with the feature `testkeys`.
 #![allow(clippy::missing_panics_doc)] // test support: a failure to make a key ends the test
 
+use fs_kernel_signing::PURPOSE_NOTATION;
 /// The key type these helpers hand around.
 pub use pgp::composed::SignedSecretKey;
-use pgp::composed::{ArmorOptions, DetachedSignature, KeyType, SecretKeyParamsBuilder};
+use pgp::composed::{
+    ArmorOptions, DetachedSignature, KeyType, SecretKeyParamsBuilder, SubpacketConfig,
+};
 use pgp::crypto::hash::HashAlgorithm;
-use pgp::types::{KeyVersion, Password};
+use pgp::packet::{Notation, Subpacket, SubpacketData};
+use pgp::types::{KeyVersion, Password, SigningKey, Timestamp};
 
 /// A fresh V6 Ed25519 key that may certify and sign.
 #[must_use]
@@ -31,15 +35,39 @@ pub fn public(key: &SignedSecretKey) -> String {
         .unwrap()
 }
 
-/// An armored detached signature over `data`.
+/// An armored detached signature over `data` made by the primary key, for exactly the `purposes` named (none: a
+/// signature from before purposes existed; several: one that is valid for all of them, which a verifier refuses).
 #[must_use]
-pub fn sign(key: &SignedSecretKey, data: &[u8]) -> Vec<u8> {
-    DetachedSignature::sign_binary_data(
+pub fn sign(key: &SignedSecretKey, data: &[u8], purposes: &[&str]) -> Vec<u8> {
+    sign_with(&key.primary_key, data, purposes)
+}
+
+/// As [`sign`], made by any signing key (a subkey, for instance).
+#[must_use]
+pub fn sign_with(signer: &impl SigningKey, data: &[u8], purposes: &[&str]) -> Vec<u8> {
+    // The purpose is a HASHED, NON-critical notation (RFC 9580 section 5.2.3.24).
+    let mut hashed = vec![
+        Subpacket::regular(SubpacketData::IssuerFingerprint(signer.fingerprint())).unwrap(),
+        Subpacket::regular(SubpacketData::SignatureCreationTime(Timestamp::now())).unwrap(),
+    ];
+    hashed.extend(purposes.iter().map(|purpose| {
+        Subpacket::regular(SubpacketData::Notation(Notation {
+            readable: true,
+            name: PURPOSE_NOTATION.as_bytes().to_vec().into(),
+            value: purpose.as_bytes().to_vec().into(),
+        }))
+        .unwrap()
+    }));
+    DetachedSignature::sign_binary_data_with_subpackets(
         rand::thread_rng(),
-        &key.primary_key,
+        signer,
         &Password::empty(),
         HashAlgorithm::Sha512,
         data,
+        SubpacketConfig::UserDefined {
+            hashed,
+            unhashed: Vec::new(),
+        },
     )
     .unwrap()
     .to_armored_bytes(ArmorOptions::default())
