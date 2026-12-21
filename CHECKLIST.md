@@ -10,3 +10,10 @@ What is left to complete THIS repo (see the central checklist for items that cha
 - [ ] 2026-12-15 N1: add a test for a purpose notation in the unhashed area (it must not count as a purpose).
 - [ ] 2026-12-15 N2: the `catalog` purpose value comes from the contract (`Purpose`), not from a literal in this crate.
 - [ ] 2026-12-15 N3: the crate has no `windows` CI job; add it (section 4, Windows always on).
+- [ ] 21.12. Catalog module pins an unreviewed head · land the signing repo by fast-forward or re-pin the module
+- [ ] 21.12. Conformance kit not run · The signing crate's conformance kit is not run because it needs a signer and a stage this crate does not have; waits for the signing package
+- [ ] 21.12. Design card O1 (contract delta by the second reviewer) must be closed before the first tag · open
+- [ ] 21.12. Digest function (Digest::of, measure) and freshness plus floor replace the old helper before the first tag; floor digest is mandatory, a series without a hash counts as first contact with a warning · open: waits on fs-kernel-interfaces commit 1c94220f
+- [ ] 21.12. Expiry rule put into the source profile, and one clock only (card O3) · open
+- [ ] 21.12. First signing repository · The first repository for signing is fs-signing-openpgp; signing kinds follow the pattern fs-signing-<kind>
+- [ ] 21.12. TOCTOU card · a time-of-check to time-of-use card on the openpgp signing path
