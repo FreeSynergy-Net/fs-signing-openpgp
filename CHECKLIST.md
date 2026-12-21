@@ -17,3 +17,6 @@ What is left to complete THIS repo (see the central checklist for items that cha
 - [ ] 21.12. Expiry rule put into the source profile, and one clock only (card O3) · open
 - [ ] 21.12. First signing repository · The first repository for signing is fs-signing-openpgp; signing kinds follow the pattern fs-signing-<kind>
 - [ ] 21.12. TOCTOU card · a time-of-check to time-of-use card on the openpgp signing path
+- [ ] 21.12. Move to 0.7.0 of the signing and catalog kernels · The same breaking changes as the package command library.
+- [ ] 21.12. Annotated release tag v0.2.0 needed · The registry index takes annotated tags on main only; cut an annotated v0.2.0.
+- [ ] 21.12. Signing crate ports and cards · Purpose-based verification, the catalog requires the catalog purpose; checklist items one to three are pushed on a branch. (started)
