@@ -16,9 +16,9 @@ testkeys = ["dep:rand"]
 # No OpenPGP code here: everything cryptographic is fs-lib-signature.
 [dependencies]
 # The contract crates, from the registry (all at the same version: one copy of each in the graph).
-fs-kernel-catalogs = { version = "0.7.0", registry = "freesynergy" }
-fs-kernel-registry = { version = "0.7.0", registry = "freesynergy" }
-fs-kernel-signing = { version = "0.7.0", registry = "freesynergy", features = ["measure"] }
+fs-kernel-catalogs = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-registry = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-signing = { version = "0.8.6", registry = "freesynergy", features = ["measure"] }
 # From the registry (0.2.0).
 fs-lib-signature = { version = "0.2.0", registry = "freesynergy" }
 # Only to READ the purpose notation of a signature (src/purpose.rs); the checks stay in fs-lib-signature.
