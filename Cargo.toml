@@ -1,7 +1,7 @@
 [package]
 name = "fs-signing-openpgp"
 description = "FreeSynergy: the OpenPGP objects of the contracts `signing` and `catalogs` (`openpgp-detached`, `openpgp-catalog`), a thin wrapper of fs-lib-signature"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 authors = ["FreeSynergy <support@freesynergy.net>"]
