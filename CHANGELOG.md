@@ -2,6 +2,12 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
+## 0.4.0
+
+### English
+
+- Working version, only lightly tested, may change (pre-V1). Changed (breaking): the minimums are raised to the 0.9 contract line (`fs-kernel-catalogs` 0.9.0, `fs-kernel-signing` 0.8.7; `fs-kernel-registry` stays 0.8.6), so the registry copy of this crate no longer drags the 0.8 contracts into a graph. AI-assisted by Claude Sonnet 5.5.
+
 ## 0.3.0
 
 ### English
