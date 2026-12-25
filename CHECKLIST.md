@@ -17,3 +17,9 @@ What is left to complete THIS repo (see the central checklist for items that cha
 - [ ] 21.12. Expiry rule put into the source profile, and one clock only (card O3) · open
 - [ ] 21.12. First signing repository · The first repository for signing is fs-signing-openpgp; signing kinds follow the pattern fs-signing-<kind>
 - [ ] 21.12. TOCTOU card · a time-of-check to time-of-use card on the openpgp signing path
+
+## Kernel wave (25.12.2026)
+
+- [ ] Standing check: does this crate still mix concerns, should it split or merge? Today: src 605 lines in 7 files plus 81 lines of unit tests (largest detached.rs 98, keys.rs 97, reason.rs 87), tests 611 lines (verify.rs 228, catalog.rs 215, key_validity.rs 172). Two objects of two contracts (`openpgp-detached` for `signing`, `openpgp-catalog` for `catalogs`) share one key set and one reason mapping; that is one concern (OpenPGP trust), so no split now. The only foreign piece is `purpose.rs` (OpenPGP packet reading, card above: into fs-lib-signature). Dependents found in the local checkouts: fs-module-packages (fs-package-service, main; the kernel-wave head of that module has dropped it until a head of this crate exists, its card "signature check back"); the catalog module is named in the cards above. Answer again at every minor.
+- [ ] Lock not regenerated: the kernel-wave head was built against the local patch table, the committed Cargo.lock is still the 0.4.0 one and does not match the raised minimums; the release step makes it from the registry once signing 0.9.0, catalogs 0.10.0 and registry 0.8.7 are served.
+- [ ] `openpgp-catalog` still makes its `catalog` purpose from a literal and the `Vouched` of catalogs 0.10.0 carries no `Verified`; when the contract gives `Vouched` the one `Verified` with the catalog purpose, this object hands it over (no change before the contract has it).

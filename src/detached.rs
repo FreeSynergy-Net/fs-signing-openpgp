@@ -92,7 +92,7 @@ impl Verifier for OpenPgpDetached {
         let fingerprint = Fingerprint::parse(&fingerprint).map_err(|e| {
             VerifyError::Failed(format!("the key has no usable fingerprint: {}", e.0))
         })?;
-        Verified::by(self, digest, fingerprint)
+        Verified::by(self, request.purpose, digest, fingerprint)
             .ok_or_else(|| VerifyError::Failed("no proof for this kind".to_owned()))
     }
 }

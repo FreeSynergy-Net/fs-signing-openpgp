@@ -28,6 +28,11 @@ fn check(
     verifier.verify(&request).map(|v| {
         assert_eq!(v.digest(), &digest);
         assert_eq!(v.kind(), "openpgp-detached");
+        assert_eq!(
+            v.purpose(),
+            &purpose,
+            "the proof carries the purpose of the request"
+        );
         v.fingerprint().clone()
     })
 }
