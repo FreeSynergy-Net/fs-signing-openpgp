@@ -2,7 +2,9 @@
 
 Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set by the work branch.
 
-## Unreleased
+## 0.5.0
+
+- Working version, only lightly tested, may change (pre-V1; AI-written, Claude Sonnet 5.5). The break of this version is the one below: the minimums move to the kernel-wave contract line.
 
 - Changed (breaking; AI-written, Claude Opus 5.5): the minimums are raised to the kernel-wave contract line (`fs-kernel-signing` 0.9.0, `fs-kernel-catalogs` 0.10.0, `fs-kernel-registry` 0.8.7); `openpgp-detached` hands the purpose of the request to `Verified::by`, so the proof records the purpose that held (a test checks it). Every refusal is unchanged.
 
