@@ -1,8 +1,7 @@
 //! Pattern: Adapter – what a detached signature says it was made FOR: the hashed notation `purpose@freesynergy.net`
 //! of the signature, read as the contract `signing` wants it (exactly one, equal to the expected one).
 //!
-//! Deviation: this is the one place of this crate that reads an `OpenPGP` packet itself; `fs-lib-signature` has no
-//! notion of a purpose yet (card in CHECKLIST.md: move it there). It reads, it never decides trust.
+//! Deviation: the check module has no notion of a purpose; this file reads the notation of the signature packet. It reads, it never decides trust.
 
 use std::io::Cursor;
 

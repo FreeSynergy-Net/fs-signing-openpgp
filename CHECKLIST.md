@@ -3,9 +3,7 @@
 What is left to complete THIS repo (see the central checklist for items that change several repos).
 
 - [x] 2026-12-15 Port to the 0.7.0 contracts: `Verifier` with purpose, clock and `Fingerprint`; `SourceTrust` with `Memory`.
-- [ ] Move the purpose-notation reader (`src/purpose.rs`) into fs-lib-signature, so this crate holds no OpenPGP code again.
 - [ ] Run the `fs-kernel-signing` conformance kit (`conformance` feature) once an OpenPGP `Signer` exists (release package S-1); the kit needs a signer and a stage, which this crate does not have.
-- [ ] Pin fs-lib-signature to its registry version once 0.2.0 is served (today a git rev).
 - [ ] V1 security: `load()` checks `symlink_metadata` and then opens by path (TOCTOU). Open with O_NOFOLLOW or check the opened handle; add a Windows reparse-point test (the symlink case in tests/verify.rs is unix-only today).
 - [ ] 2026-12-15 N1: add a test for a purpose notation in the unhashed area (it must not count as a purpose).
 - [ ] 2026-12-15 N2: the `catalog` purpose value comes from the contract (`Purpose`), not from a literal in this crate.
@@ -22,4 +20,4 @@ What is left to complete THIS repo (see the central checklist for items that cha
 
 - [ ] Standing check: does this crate still mix concerns, should it split or merge? Today: src 605 lines in 7 files plus 81 lines of unit tests (largest detached.rs 98, keys.rs 97, reason.rs 87), tests 611 lines (verify.rs 228, catalog.rs 215, key_validity.rs 172). Two objects of two contracts (`openpgp-detached` for `signing`, `openpgp-catalog` for `catalogs`) share one key set and one reason mapping; that is one concern (OpenPGP trust), so no split now. The only foreign piece is `purpose.rs` (OpenPGP packet reading, card above: into fs-lib-signature). Dependents found in the local checkouts: fs-module-packages (fs-package-service, main; the kernel-wave head of that module has dropped it until a head of this crate exists, its card "signature check back"); the catalog module is named in the cards above. Answer again at every minor.
 - [ ] `openpgp-catalog` still makes its `catalog` purpose from a literal and the `Vouched` of catalogs 0.10.0 carries no `Verified`; when the contract gives `Vouched` the one `Verified` with the catalog purpose, this object hands it over (no change before the contract has it).
-- [ ] 28.12. Move card (no-libraries rule): the code of the library `fs-lib-signature` (about 1 600 lines of OpenPGP signature reading and checking) moves into this crate family as the one OpenPGP home, with its tests and kit rows unchanged (security class: two advisor rows). Read the library's consumers first and move them in the SAME wave (no re-export, no copy, no pointer crate); when their count is 0 the library repo gets no further release and the user archives it. Owner of the move: the signing family owner (C3 per the ruling).
+- [ ] 28.12. The signature check is in (module `check`). Left: the consumers of the library `fs-lib-signature` switch to this crate in the same wave; the user archives the library repo at count 0.

@@ -1,9 +1,9 @@
 //! Pattern: Adapter – what the library found instead of a trusted signature, as the two contracts can say it. The ONE
 //! place that reads the library's outcome. Its types may grow: everything unknown here is a refusal.
 
+use crate::check::{Refusal, SignatureOutcome};
 use fs_kernel_catalogs::TrustRefusal;
 use fs_kernel_signing::{Fingerprint, VerifyError};
-use fs_lib_signature::{Refusal, SignatureOutcome};
 
 /// Why a file is not believed.
 #[derive(Debug, PartialEq, Eq)]
@@ -40,7 +40,6 @@ impl From<SignatureOutcome> for Why {
                 fingerprint,
                 reason,
             } => refused(fingerprint, reason),
-            _ => Self::Check("signature refused: unknown answer of the check".to_owned()),
         }
     }
 }

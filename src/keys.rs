@@ -2,7 +2,7 @@
 
 use std::time::SystemTime;
 
-use fs_lib_signature::{KeyError, PgpVerifier, SignatureOutcome, SignaturePolicy};
+use crate::check::{KeyError, PgpVerifier, SignatureOutcome, SignaturePolicy};
 
 /// A detached signature larger than this is not looked at.
 pub const MAX_SIGNATURE_BYTES: usize = 64 * 1024;

@@ -866,22 +866,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-lib-signature"
-version = "0.2.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "1006a12401d11cdaf188be3e9d9821b87ed2ede4ff635bd37ce948951f7ce949"
-dependencies = [
- "pgp",
-]
-
-[[package]]
 name = "fs-signing-openpgp"
 version = "0.5.0"
 dependencies = [
  "fs-kernel-catalogs",
  "fs-kernel-registry",
  "fs-kernel-signing",
- "fs-lib-signature",
  "fs-signing-openpgp",
  "pgp",
  "rand 0.8.8",

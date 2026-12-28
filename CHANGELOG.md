@@ -4,6 +4,7 @@ Version = tag (number scheme 0.N.x: appending = x, a break = N). No tag is set b
 
 ## 0.5.0
 
+- The OpenPGP signature check of the library `fs-lib-signature` (about 1 600 lines: `SignatureVerifier`, `SignaturePolicy`, the rPGP adapter `PgpVerifier` with the built-in release key, the key rules for expiry, revocation, key flags and algorithms) moved INTO this crate as the module `check` (AI-assisted by Claude Sonnet 5.5; Changed, security class; no-libraries rule): code, tests and kit rows are the library's, only the paths changed (`crate::check::...`; tests `tests/check_*.rs`, keys `keys/`). The crate no longer depends on `fs-lib-signature`; the root re-exports `KeyError`, `Refusal`, `SignatureOutcome` as before and now also `PgpVerifier`, `SignaturePolicy`, `SignatureVerifier`, `TRUSTED_FINGERPRINT`. One match arm for an unknown answer of the check is gone (the type is local now, so no wildcard is needed). Consumers of the library move in the same wave; the library repo gets no further release.
 - Working version, only lightly tested, may change (pre-V1; AI-written, Claude Sonnet 5.5). The break of this version is the one below: the minimums move to the kernel-wave contract line.
 
 - Changed (breaking; AI-written, Claude Opus 5.5): the minimums are raised to the kernel-wave contract line (`fs-kernel-signing` 0.9.0, `fs-kernel-catalogs` 0.10.0, `fs-kernel-registry` 0.8.7); `openpgp-detached` hands the purpose of the request to `Verified::by`, so the proof records the purpose that held (a test checks it). Every refusal is unchanged.

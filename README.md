@@ -1,6 +1,6 @@
 # fs-signing-openpgp
 
-The OpenPGP objects of FreeSynergy, a thin wrapper of `fs-lib-signature` (detached signatures, RFC 9580 / RFC 4880). No cryptography of its own: whether a key may be used (expiry, revocation, key flags, algorithms) is decided by the library.
+The OpenPGP objects of FreeSynergy, with the OpenPGP check inside (module `check`, moved from the former library `fs-lib-signature`; detached signatures, RFC 9580 / RFC 4880). Whether a key may be used (expiry, revocation, key flags, algorithms) is decided in that module.
 
 - `TrustedKeys`: the built-in release key, plus or instead of chosen public keys.
 - `openpgp-detached` (`OpenPgpDetached`, trait `Verifier`): hash first, then the signature over the same bytes.

@@ -1,6 +1,6 @@
 [package]
 name = "fs-signing-openpgp"
-description = "FreeSynergy: the OpenPGP objects of the contracts `signing` and `catalogs` (`openpgp-detached`, `openpgp-catalog`), a thin wrapper of fs-lib-signature"
+description = "FreeSynergy: the OpenPGP objects of the contracts `signing` and `catalogs` (`openpgp-detached`, `openpgp-catalog`) and the OpenPGP signature check behind them (SignatureVerifier, SignaturePolicy, the rPGP adapter with the built-in FreeSynergy release key)"
 version = "0.5.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
@@ -13,15 +13,12 @@ publish = ["freesynergy"]
 # Generated throwaway keys for the tests of this crate and of its users. Never in a program build.
 testkeys = ["dep:rand"]
 
-# No OpenPGP code here: everything cryptographic is fs-lib-signature.
 [dependencies]
 # The contract crates, from the registry (all at the same version: one copy of each in the graph).
 fs-kernel-catalogs = { version = "0.10.0", registry = "freesynergy" }
 fs-kernel-registry = { version = "0.8.7", registry = "freesynergy" }
 fs-kernel-signing = { version = "0.9.0", registry = "freesynergy", features = ["measure"] }
-# From the registry (0.2.0).
-fs-lib-signature = { version = "0.2.0", registry = "freesynergy" }
-# Only to READ the purpose notation of a signature (src/purpose.rs); the checks stay in fs-lib-signature.
+# The OpenPGP packet reader of the signature check (src/check) and of the purpose notation (src/purpose.rs).
 pgp = { version = "0.21", default-features = false }
 rand = { version = "0.8", optional = true }
 
