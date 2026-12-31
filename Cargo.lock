@@ -759,7 +759,7 @@ checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 [[package]]
 name = "fs-kernel-catalogs"
 version = "0.10.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 checksum = "cc5cddcd089320efa23344aeddd5815a71c36d3904e232d363d065ff80b471ae"
 dependencies = [
  "fs-kernel-decision",
@@ -773,7 +773,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-decision"
 version = "0.8.9"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 checksum = "ca37f0545210500cca4ec7ec40ead8708ea5231c1d29bd41d72d7b7195c65e9a"
 dependencies = [
  "fs-kernel-registry",
@@ -783,7 +783,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-formats"
 version = "0.9.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 checksum = "92b5580d170d709a637a4da5cccb8b3909b985be118ec8a3ed531230c193b36c"
 dependencies = [
  "fs-kernel-registry",
@@ -793,7 +793,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-os"
 version = "0.10.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 checksum = "088c92dd7de0788ce616e404472ef40570ede007ad45d5d07753194990876d80"
 dependencies = [
  "fs-kernel-registry",
@@ -809,13 +809,13 @@ dependencies = [
 [[package]]
 name = "fs-kernel-registry"
 version = "0.8.7"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 checksum = "cda4081d4a2bd160777e76946a9ccf99a8cfc1d0a38fd0532ec87a322abac01f"
 
 [[package]]
 name = "fs-kernel-signing"
 version = "0.9.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 checksum = "0243d00f26c8c5012c5a0ce94d26da895c4d8e520d4ec37cc1cde65576c9fac6"
 dependencies = [
  "fs-kernel-registry",
@@ -826,7 +826,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-trusted-path"
 version = "0.14.7"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 checksum = "5957eca4eb1739cd5efaa2ca55dc1da9772a7be1c817e0a9988bf61fa135d8cb"
 dependencies = [
  "rustix",
@@ -837,7 +837,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-types"
 version = "0.2.6"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 checksum = "364e639168c41b1c0a1e786f73869e813b1f1540d341a3416c458bcbac05d547"
 dependencies = [
  "capnp",
@@ -868,7 +868,7 @@ dependencies = [
 [[package]]
 name = "fs-lib-signature"
 version = "0.2.0"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 checksum = "1006a12401d11cdaf188be3e9d9821b87ed2ede4ff635bd37ce948951f7ce949"
 dependencies = [
  "pgp",
